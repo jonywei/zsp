@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>租算盘 - 租清楚 算清楚 盘清楚</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #1a1a1a;
+            --accent: #3498db;
+            --success: #27ae60;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+            --purple: #9b59b6;
+            --cyan: #1abc9c;
+            --card-shadow: 0 10px 40px rgba(0,0,0,0.1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif; }
+        body { background: #f4f7f9; padding: 20px; color: #333; line-height: 1.6; }
+        .container { max-width: 1200px; margin: 0 auto; }
+
+        /* 顶部品牌区 */
+        .brand-header { text-align: center; margin-bottom: 30px; }
+        .brand-header h1 { font-size: 32px; font-weight: 900; color: var(--primary); letter-spacing: 2px; }
+        .brand-header p { font-size: 14px; color: #666; margin-top: 5px; font-weight: 500; }
+        .brand-header span { color: var(--accent); }
+
+        /* 输入区 */
+        .card { background: white; border-radius: 20px; padding: 25px; margin-bottom: 20px; box-shadow: var(--card-shadow); border: 1px solid rgba(0,0,0,0.05); }
+        .config-header { font-size: 18px; font-weight: 800; margin-bottom: 20px; display: flex; align-items: center; color: var(--primary); }
+        .config-header::before { content: ""; width: 6px; height: 20px; background: var(--accent); margin-right: 12px; border-radius: 3px; }
+        .input-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; }
+        .input-group label { display: block; font-size: 12px; color: #888; margin-bottom: 6px; font-weight: 600; }
+        .input-group input { width: 100%; padding: 12px; border: 2px solid #f0f0f0; border-radius: 12px; font-size: 16px; font-weight: bold; transition: all 0.3s; background: #fafafa; }
+        .input-group input:focus { border-color: var(--accent); outline: none; background: white; box-shadow: 0 0 0 4px rgba(52, 152, 219, 0.1); }
+
+        /* 核心看版 */
+        .metric-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .metric-box { background: white; padding: 20px; border-radius: 20px; box-shadow: var(--card-shadow); border-bottom: 6px solid #ddd; transition: 0.3s; }
+        .metric-box:hover { transform: translateY(-5px); }
+        .metric-box h3 { font-size: 13px; color: #999; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+        .metric-value { font-size: 26px; font-weight: 900; }
+        .m-profit { border-bottom-color: var(--danger); color: var(--danger); }
+        .m-buyout { border-bottom-color: var(--warning); color: var(--warning); }
+        .m-payback { border-bottom-color: var(--success); color: var(--success); }
+        .m-roi { border-bottom-color: var(--accent); color: var(--accent); }
+        .m-cash { border-bottom-color: var(--purple); color: var(--purple); }
+        .m-residual { border-bottom-color: var(--cyan); color: var(--cyan); }
+
+        /* 图表 */
+        .chart-card { background: #0f172a; border-radius: 20px; padding: 30px; margin-bottom: 20px; }
+        .chart-container { height: 320px; }
+
+        /* AI 决策建议系统 */
+        .detail-card { background: white; border-radius: 20px; overflow: hidden; box-shadow: var(--card-shadow); }
+        .detail-trigger { padding: 22px; background: white; cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 16px; border-bottom: 1px solid #eee; }
+        .detail-content { max-height: 0; overflow: hidden; transition: max-height 0.6s cubic-bezier(0.4, 0, 0.2, 1); }
+        .detail-content.active { max-height: 3000px; padding: 30px; }
+        .ai-grid { display: grid; grid-template-columns: 1fr 1.5fr; gap: 25px; }
+        .ai-panel { background: #f8fafc; border-radius: 16px; padding: 20px; border: 1px solid #edf2f7; }
+        .ai-title { font-size: 14px; font-weight: bold; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+        .ai-status-tag { padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; color: white; margin-left: auto; }
+        .tag-high { background: var(--success); }
+        .tag-med { background: var(--warning); }
+        .tag-low { background: var(--danger); }
+        .summary-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .stat-item { background: white; padding: 12px; border-radius: 10px; border: 1px solid #eee; }
+        .stat-label { font-size: 11px; color: #999; display: block; }
+        .stat-val { font-size: 15px; font-weight: bold; color: var(--primary); }
+        .strategy-box { grid-column: span 2; background: linear-gradient(135deg, #fff 0%, #f1f8ff 100%); border-left: 6px solid var(--accent); }
+        .strategy-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 15px; margin-top: 10px; }
+        .strategy-item { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.03); border: 1px solid #eef2f6; }
+        .strategy-item h5 { color: var(--accent); font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+        .strategy-item p { font-size: 13px; color: #555; line-height: 1.5; }
+        .btn-copy-pro { grid-column: span 2; margin-top: 20px; padding: 16px; background: var(--primary); color: white; border: none; border-radius: 14px; font-weight: bold; cursor: pointer; transition: 0.3s; display: flex; justify-content: center; align-items: center; gap: 10px; }
+
+        /* 页脚版权区 */
+        .footer { text-align: center; margin: 40px 0; color: #94a3b8; font-size: 12px; line-height: 1.8; }
+        .footer b { color: #475569; }
+
+        @media (max-width: 850px) { .ai-grid { grid-template-columns: 1fr; } .strategy-box { grid-column: span 1; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="brand-header">
+        <h1>租算盘</h1>
+        <p>租清楚 <span>•</span> 算清楚 <span>•</span> 盘清楚</p>
+        <p style="font-size: 11px; opacity: 0.6; letter-spacing: 4px;">AI 助力共享经济</p>
+    </div>
+
+    <div class="card">
+        <div class="config-header">核心业务参数录入</div>
+        <div class="input-grid">
+            <div class="input-group"><label>单台购入成本 (元)</label><input type="number" id="cost" value="5320" oninput="calculate()"></div>
+            <div class="input-group"><label>每月租金 (元)</label><input type="number" id="rent" value="360" oninput="calculate()"></div>
+            <div class="input-group"><label>每月折旧损耗 (元)</label><input type="number" id="dep" value="100" oninput="calculate()"></div>
+            <div class="input-group"><label>当前合同期 (月)</label><input type="number" id="months" value="3" oninput="calculate()"></div>
+            <div class="input-group"><label>买断目标利润 (元)</label><input type="number" id="targetProfit" value="1000" oninput="calculate()"></div>
+            <div class="input-group"><label>设备投放台数 (台)</label><input type="number" id="count" value="1" oninput="calculate()"></div>
+        </div>
+    </div>
+
+    <div class="metric-grid">
+        <div class="metric-box m-profit"><h3>累计租赁净收益</h3><div class="metric-value" id="v1">￥0</div></div>
+        <div class="metric-box m-buyout"><h3>建议买断尾款</h3><div class="metric-value" id="v2">￥0</div></div>
+        <div class="metric-box m-payback"><h3>零成本回本期</h3><div class="metric-value" id="v3">0个月</div></div>
+        <div class="metric-box m-roi"><h3>投资回报率 (ROI)</h3><div class="metric-value" id="v4">0%</div></div>
+        <div class="metric-box m-cash"><h3>月现金流净额</h3><div class="metric-value" id="v5">￥0</div></div>
+        <div class="metric-box m-residual"><h3>资产剩余价值</h3><div class="metric-value" id="v6">￥0</div></div>
+    </div>
+
+    <div class="chart-card">
+        <div class="chart-container"><canvas id="profitChart"></canvas></div>
+    </div>
+
+    <div class="detail-card">
+        <div class="detail-trigger" onclick="document.getElementById('detailContent').classList.toggle('active')">
+            <span>🚀 AI 财务诊断与经营决策建议系统</span>
+            <span style="font-size: 12px; color: #999;">深度分析报告 ▼</span>
+        </div>
+        <div class="detail-content" id="detailContent">
+            <div class="ai-grid">
+                <div class="ai-panel">
+                    <div class="ai-title">🚩 风险预警预演 <span id="aiBadge" class="ai-status-tag">评估中</span></div>
+                    <p id="riskText" style="font-size: 13px; color: #666; margin-bottom: 15px;">扫描中...</p>
+                    <div class="summary-stats">
+                        <div class="stat-item"><span class="stat-label">回本进度</span><span class="stat-val" id="d-progress">0%</span></div>
+                        <div class="stat-item"><span class="stat-label">风险敞口</span><span class="stat-val" id="d-risk-val" style="color:var(--danger)">￥0</span></div>
+                    </div>
+                </div>
+                <div class="ai-panel">
+                    <div class="ai-title">📊 财务收支总结 (租算盘内核)</div>
+                    <div class="ai-summary-text" id="aiSummary" style="font-size: 14px; font-weight: 500;">数据分析中...</div>
+                </div>
+                <div class="ai-panel strategy-box">
+                    <div class="ai-title">💡 成熟经营策略建议 (租算盘决策智库)</div>
+                    <div class="strategy-list" id="strategyList"></div>
+                </div>
+                <button class="btn-copy-pro" onclick="copyFinalReport()"><span>📄 导出租算盘决策简报</span></button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>© 2026 <b>科优智诚</b> 版权所有</p>
+        <p>地址：湖北省武汉市洪山区珞喻路长江传媒大厦1207</p>
+        <p style="opacity: 0.5;">租算盘 - 共享经济财务决策专家系统 V4.0</p>
+    </div>
+</div>
+
+<script>
+    let profitChart = null;
+
+    function calculate() {
+        const cost = Number(document.getElementById('cost').value) || 0;
+        const rent = Number(document.getElementById('rent').value) || 0;
+        const dep = Number(document.getElementById('dep').value) || 0;
+        const months = Number(document.getElementById('months').value) || 0;
+        const targetProfit = Number(document.getElementById('targetProfit').value) || 0;
+        const count = Number(document.getElementById('count').value) || 1;
+
+        const monthlyNet = rent - dep;
+        const totalNet = monthlyNet * months;
+        const allRentProfit = totalNet * count;
+        const zeroMonth = monthlyNet > 0 ? Math.ceil(cost / monthlyNet) : 100;
+        const buyoutFinal = cost + targetProfit - (rent * months);
+        const roi = cost > 0 ? ((totalNet / cost) * 100).toFixed(1) : 0;
+        const residualValue = cost - (dep * months);
+        const totalInvestment = cost * count;
+
+        document.getElementById('v1').textContent = '￥' + Math.round(allRentProfit).toLocaleString();
+        document.getElementById('v2').textContent = '￥' + Math.round(buyoutFinal > 0 ? buyoutFinal : 0).toLocaleString();
+        document.getElementById('v3').textContent = (monthlyNet <= 0 ? "∞ " : zeroMonth) + '个月';
+        document.getElementById('v4').textContent = roi + '%';
+        document.getElementById('v5').textContent = '￥' + Math.round(monthlyNet * count).toLocaleString();
+        document.getElementById('v6').textContent = '￥' + Math.round(residualValue * count).toLocaleString();
+
+        updateAISystem({
+            allRentProfit: Number(allRentProfit),
+            months: Number(months),
+            zeroMonth: Number(zeroMonth),
+            buyoutFinal: Number(buyoutFinal),
+            roi: Number(roi),
+            count: Number(count),
+            cost: Number(cost),
+            dep: Number(dep),
+            residualValue: Number(residualValue),
+            totalInvestment: Number(totalInvestment),
+            monthlyNet: Number(monthlyNet),
+            rent: Number(rent)
+        });
+
+        updateChart(monthlyNet, cost, months);
+    }
+
+    function updateAISystem(data) {
+        const badge = document.getElementById('aiBadge');
+        const riskText = document.getElementById('riskText');
+        const summary = document.getElementById('aiSummary');
+        const list = document.getElementById('strategyList');
+        const progressVal = document.getElementById('d-progress');
+        const riskVal = document.getElementById('d-risk-val');
+
+        list.innerHTML = ""; 
+
+        const progressRaw = (data.months / data.zeroMonth) * 100;
+        const progress = isNaN(progressRaw) ? 0 : progressRaw.toFixed(1);
+        progressVal.innerText = progress + "%";
+        
+        const curCostRec = data.rent * data.months;
+        const exposure = Math.max(0, data.cost - curCostRec);
+        riskVal.innerText = '￥' + Math.round(exposure).toLocaleString();
+
+        if (progress >= 100) {
+            badge.className = "ai-badge ai-status-tag tag-high"; badge.innerText = "极高安全性";
+            riskText.innerText = "项目已完全收回初始硬件成本。资金链无断裂风险。";
+            addStrategy(list, "策略：扩充投放规模", "租算盘建议：该模型盈利模型极其稳健，建议加大设备采购并投放同类型市场。");
+            addStrategy(list, "策略：阶梯降价促续租", "租算盘建议：针对老客户可给予5%-8%的租金优惠，锁定长期纯利现金流。");
+        } else if (progress > 40) {
+            badge.className = "ai-badge ai-status-tag tag-med"; badge.innerText = "中度风险";
+            riskText.innerText = `资产回收已过半，但单台仍有 ￥${Math.round(exposure).toLocaleString()} 的成本暴露在风险中。`;
+            addStrategy(list, "策略：精准引导买断", `租算盘建议：若客户表现出购买意愿，尾款底价不得低于 ￥${Math.round(data.buyoutFinal)}。`);
+            addStrategy(list, "策略：增值服务绑定", "租算盘建议：通过提供免费上门维护锁定客户，确保跑满回本期。");
+        } else {
+            badge.className = "ai-badge ai-status-tag tag-low"; badge.innerText = "高危预警";
+            riskText.innerText = `项目仍处回本初期，单台 ￥${Math.round(exposure).toLocaleString()} 的原始成本尚未回收。`;
+            addStrategy(list, "策略：财务安全防备", "租算盘建议：必须收齐2个月以上押金，且严格执行合同违约赔偿标准。");
+            addStrategy(list, "策略：违约成本转嫁", `租算盘建议：不满租期违约，需补齐至少 ￥${Math.round(data.buyoutFinal * 0.4)} 的资产折旧款。`);
+        }
+
+        summary.innerHTML = `根据租算盘内核核算：总投入 <b style="color:var(--accent)">￥${data.totalInvestment.toLocaleString()}</b>，
+        周期内租金净利 <b style="color:var(--danger)">￥${Math.round(data.allRentProfit).toLocaleString()}</b>。
+        回库资产预估身价 <b style="color:var(--cyan)">￥${Math.round(data.residualValue * data.count).toLocaleString()}</b>，
+        综合投资回报率达 <b style="color:var(--success)">${data.roi}%</b>。`;
+    }
+
+    function addStrategy(parent, title, desc) {
+        const item = document.createElement('div');
+        item.className = "strategy-item";
+        item.innerHTML = `<h5>⚡ ${title}</h5><p>${desc}</p>`;
+        parent.appendChild(item);
+    }
+
+    function updateChart(monthlyNet, cost, currentMonths) {
+        const ctx = document.getElementById('profitChart').getContext('2d');
+        const span = Math.max(Math.ceil(cost/monthlyNet) + 6, currentMonths + 6, 12);
+        const labels = Array.from({length: span + 1}, (_, i) => i + '月');
+        const data = labels.map((_, i) => monthlyNet * i - cost);
+        if (profitChart) profitChart.destroy();
+        const gradient = ctx.createLinearGradient(0, 0, 0, 400);
+        gradient.addColorStop(0, 'rgba(52, 152, 219, 0.5)');
+        gradient.addColorStop(1, 'rgba(15, 23, 42, 0)');
+        profitChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    data: data, borderColor: '#3498db', borderWidth: 4, fill: true, backgroundColor: gradient, tension: 0.4,
+                    pointRadius: (ctx) => ctx.dataIndex === currentMonths ? 10 : 0,
+                    pointBackgroundColor: '#fff', pointBorderWidth: 4
+                }]
+            },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b' } },
+                    y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b' } }
+                }
+            }
+        });
+    }
+
+    function copyFinalReport() {
+        const report = `【租算盘分析简报】\n盈利状态：${document.getElementById('aiBadge').innerText}\n综合收益：${document.getElementById('v1').textContent}\nAI 意见：${document.getElementById('aiSummary').innerText}`;
+        navigator.clipboard.writeText(report).then(() => alert('租算盘简报已导出至剪贴板！'));
+    }
+
+    window.onload = calculate;
+</script>
+</body>
+</html>
